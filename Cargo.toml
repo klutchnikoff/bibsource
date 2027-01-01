@@ -1,0 +1,26 @@
+[package]
+name = "bibsource"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Read-only bibliographic metadata acquisition and normalization across DOI, Crossref, Cairn, and zbMATH Open"
+
+[features]
+default = []
+schemars = ["dep:schemars"]
+
+[dependencies]
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+regex = "1.13"
+reqwest = { version = "0.13", default-features = false, features = ["native-tls", "query", "system-proxy"] }
+roxmltree = "0.21"
+schemars = { version = "1.2", optional = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "net", "sync", "time"] }
+unicode-normalization = "0.1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["io-util", "rt-multi-thread"] }
