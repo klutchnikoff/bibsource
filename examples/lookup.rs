@@ -1,6 +1,6 @@
 //! Explicit live qualification, never run by the offline test suite.
 
-use bibsource::{Client, Provider, Search};
+use bibsource::{Client, ClientConfig, Provider, Search};
 
 #[tokio::main]
 async fn main() {
@@ -16,7 +16,13 @@ async fn main() {
         "all" => vec![Provider::Zbmath, Provider::Cairn, Provider::Crossref],
         _ => panic!("Unknown provider"),
     };
-    let result = Client::new()
+    let config = ClientConfig {
+        mailto: std::env::var("BIBSOURCE_MAILTO")
+            .ok()
+            .filter(|m| !m.trim().is_empty()),
+        ..ClientConfig::default()
+    };
+    let result = Client::with_config(config)
         .expect("build client")
         .search(Search {
             query,

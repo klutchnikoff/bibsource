@@ -33,6 +33,14 @@ pub(crate) fn parse(body: &str) -> Result<Vec<Candidate>> {
                 .to_lowercase();
             let (child, parent) = match kind.as_str() {
                 "journal article" => (EntryType::Article, Some(EntryType::Periodical)),
+                "serial article" => (
+                    EntryType::Article,
+                    Some(if has_series(record) {
+                        EntryType::Periodical
+                    } else {
+                        EntryType::Book
+                    }),
+                ),
                 "book" => (EntryType::Book, None),
                 "collection article" | "book article" => {
                     (EntryType::Chapter, Some(EntryType::Book))
@@ -63,12 +71,20 @@ pub(crate) fn parse(body: &str) -> Result<Vec<Candidate>> {
             metadata.url = Some(url.clone());
 
             if let Some(parent_kind) = parent {
-                let source = &record["source"]["series"][0];
+                let source = if has_series(record) {
+                    &record["source"]["series"][0]
+                } else {
+                    &record["source"]["book"][0]
+                };
                 let publisher = json_text(&source["publisher"]).map(|name| Publisher {
                     name,
                     location: None,
                 });
                 let issn = source["issn"]
+                    .as_array()
+                    .and_then(|a| a.first())
+                    .and_then(|entry| json_text(&entry["number"]));
+                let isbn = source["isbn"]
                     .as_array()
                     .and_then(|a| a.first())
                     .and_then(|entry| json_text(&entry["number"]));
@@ -81,6 +97,7 @@ pub(crate) fn parse(body: &str) -> Result<Vec<Candidate>> {
                     publisher,
                     editors: Vec::new(),
                     identifiers: Identifiers {
+                        isbn,
                         issn,
                         ..Identifiers::default()
                     },
@@ -95,4 +112,10 @@ pub(crate) fn parse(body: &str) -> Result<Vec<Candidate>> {
             build_candidate(Provider::Zbmath, url, metadata, warnings)
         })
         .collect()
+}
+
+fn has_series(record: &Value) -> bool {
+    record["source"]["series"]
+        .as_array()
+        .is_some_and(|s| !s.is_empty())
 }

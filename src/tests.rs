@@ -204,6 +204,42 @@ fn zbmath_record_extracts_identifier_and_container() {
 }
 
 #[test]
+fn zbmath_serial_article_in_book_uses_book_source_and_isbn() {
+    let body = json!({
+        "result": [{
+            "identifier": "0864.11029",
+            "title": {"title": "Modular forms, elliptic curves, and Fermat's Last Theorem"},
+            "contributors": {"authors": [{"name": "Wiles, Andrew"}]},
+            "year": "1995",
+            "links": [],
+            "source": {
+                "book": [{
+                    "isbn": [{"number": "3-7643-5153-5", "type": "hbk"}],
+                    "publisher": "Basel: Birkhäuser",
+                    "year": "1995"
+                }],
+                "pages": "243-245",
+                "series": []
+            },
+            "document_type": {"code": "a", "description": "serial article"}
+        }]
+    })
+    .to_string();
+    let records = zbmath::parse(&body).unwrap();
+    assert_eq!(records.len(), 1);
+    let r = &records[0];
+    assert_eq!(r.metadata.entry_type, EntryType::Article);
+    assert!(!r.warnings.contains(&Warning::UnsupportedType));
+    let container = r.metadata.container.as_ref().unwrap();
+    assert_eq!(container.entry_type, EntryType::Book);
+    assert_eq!(container.identifiers.isbn.as_deref(), Some("3-7643-5153-5"));
+    assert_eq!(
+        container.publisher.as_ref().map(|p| p.name.as_str()),
+        Some("Basel: Birkhäuser")
+    );
+}
+
+#[test]
 fn crossref_query_prioritizes_matching_author_and_supports_mailto() {
     let q = crossref::Query::new("Andrew Wiles 1995");
     let url = q
